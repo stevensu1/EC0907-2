@@ -1,0 +1,156 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: prompt-rule-engine
+  
+  # 数据源配置
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  # JPA 配置
+  jpa:
+    hibernate:
+      ddl-auto: none  # 禁用Hibernate自动创建表，使用schema.sql
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  
+  # 数据库初始化配置
+  sql:
+    init:
+      mode: always  # 始终执行SQL初始化脚本
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+      continue-on-error: false  # SQL错误时停止启动
+  
+  # H2 控制台
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  
+#  # Redis 配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 2000ms  # 减少超时时间
+      connect-timeout: 2000ms
+      time-to-live: 600000  # 10分钟
+      cache-null-values: false
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 1000ms
+        shutdown-timeout: 100ms
+  
+  # AI 模型配置
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:demo-key}
+      base-url: https://api.openai.com
+      chat:
+        options:
+          model: gpt-3.5-turbo
+          temperature: 0.7
+          max-tokens: 1000
+    
+    azure:
+      openai:
+        api-key: ${AZURE_OPENAI_KEY:demo-key}
+        endpoint: ${AZURE_OPENAI_ENDPOINT:https://demo.openai.azure.com}
+        chat:
+          options:
+            deployment-name: gpt-35-turbo
+
+# LiteFlow 基础配置 - 只使用编程配置方式
+liteflow:
+  enable: true
+  # 禁用XML规则文件扫描，只使用编程配置
+  rule-source: ""
+  node-executor-type: common
+  slot-size: 1024
+  queue-limit: 200
+  delay: 0
+  when-max-wait-seconds: 30
+  thread-executor:
+    type: FIXED
+    core-pool-size: 20
+    max-pool-size: 50
+    queue-capacity: 500
+    keep-alive-seconds: 300
+
+# 应用自定义配置
+app:
+  ai:
+    model-selection:
+      strategy: cost-based # cost-based, performance-based, accuracy-based
+      default-model: openai
+    fallback:
+      enabled: true
+      models:
+        - openai
+        - azure-openai
+    rate-limit:
+      requests-per-minute: 60
+      tokens-per-minute: 50000
+  
+  template:
+    cache:
+      enabled: true
+      ttl-minutes: 30
+    validation:
+      enabled: true
+  
+  rule:
+    cache:
+      enabled: true
+      ttl-minutes: 10
+    execution:
+      timeout-seconds: 30
+
+# 监控配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+    metrics:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 日志配置
+logging:
+  level:
+    org.example: DEBUG
+    com.yomahub.liteflow: INFO
+    org.springframework.ai: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/prompt-rule-engine.log
